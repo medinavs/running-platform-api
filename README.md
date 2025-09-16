@@ -145,7 +145,7 @@ The project uses GitHub Actions for CI/CD. When code is pushed to the main branc
 2. The image is deployed to a VPS using SSH
 3. The Docker service is updated with the new image (Docker Swarm)
 
-important*: you need to make a docker-stack.yml file in your VPS to run the workflow.
+important*: you need to make a docker-stack.yml file in your VPS to run the workflow. After this you need to put the secrets on actions.
 
 ## License
 
