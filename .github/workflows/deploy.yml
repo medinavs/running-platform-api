@@ -1,0 +1,51 @@
+name: Build and Push Docker Image
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  build-and-push:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v3
+
+      - name: Login on DockerHub
+        uses: docker/login-action@v2
+        with:
+          username: ${{ secrets.DOCKER_USER }}
+          password: ${{ secrets.DOCKER_PASS }}
+
+      - name: Build of the image
+        run: |
+          IMAGE_NAME=${{ secrets.DOCKER_USER }}/panrunner-api
+          IMAGE_TAG=${GITHUB_SHA::7} # short hash of the commit
+          docker build -t $IMAGE_NAME:$IMAGE_TAG -t $IMAGE_NAME:latest .
+
+      - name: Push of the image
+        run: |
+          IMAGE_NAME=${{ secrets.DOCKER_USER }}/panrunner-api
+          IMAGE_TAG=${GITHUB_SHA::7}
+          docker push $IMAGE_NAME:$IMAGE_TAG
+          docker push $IMAGE_NAME:latest
+
+      - name: Deploy to VPS
+        uses: appleboy/ssh-action@v1.0.0
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          script: |
+            docker pull ${{ secrets.DOCKER_USER }}/panrunner-api:latest
+            
+            docker service update --image ${{ secrets.DOCKER_USER }}/panrunner-api:latest panrunner_panrunner-api
+            
+            echo "Aguardando deploy..."
+            sleep 30
+            
+            docker service ls | grep panrunner_panrunner-api
+            docker service ps panrunner_panrunner-api --no-trunc
+            
+            docker image prune -f
